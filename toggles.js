@@ -66,6 +66,12 @@
         outline: 3px solid #005fcc !important;
         outline-offset: 3px !important;
       }
+      /* The theme focuses the old checkbox label too, even when it is empty.
+         Keep focus on the now-visible native control, not that zero-height box. */
+      input[type="checkbox"].fd-toggle-control:focus + label.form-label {
+        outline: none !important;
+        box-shadow: none !important;
+      }
       input[type="checkbox"].fd-toggle-control:disabled,
       button[role="checkbox"].fd-toggle-control:disabled,
       button[role="checkbox"].fd-toggle-control[aria-disabled="true"] {
@@ -166,7 +172,25 @@
   // FORTUNE/CORNERSTONE CHECKBOXES
   // ============================================================================
 
+  let labelSequence = 0;
+
   function enhanceControl(control) {
+    // Some Stencil modifiers have an empty associated label and a separate
+    // visible heading. Connect that heading without replacing existing names.
+    if (control.matches('input[type="checkbox"]') &&
+        !control.getAttribute('aria-label')?.trim() &&
+        !control.getAttribute('aria-labelledby')?.trim() &&
+        !Array.from(control.labels || []).some(label => label.textContent.trim())) {
+      const heading = control.closest('.form-field')?.querySelector(':scope > .form-label');
+      if (heading?.textContent.trim()) {
+        if (!heading.id) {
+          let id;
+          do { id = `fd-toggle-label-${++labelSequence}`; } while (document.getElementById(id));
+          heading.id = id;
+        }
+        control.setAttribute('aria-labelledby', heading.id);
+      }
+    }
     // Preserve framework-owned nodes, names, form values and event handlers.
     control.classList.add('fd-toggle-control');
     control.dataset.fdToggleApplied = 'true';
